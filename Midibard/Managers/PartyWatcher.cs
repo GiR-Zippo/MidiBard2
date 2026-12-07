@@ -17,11 +17,14 @@
 
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Threading;
 
 using Dalamud.Plugin.Services;
 using Dalamud.Utility;
+
+using static FFXIVClientStructs.FFXIV.Client.Game.HousingTerritory.Delegates;
 
 namespace MidiBard.Managers;
 
@@ -29,25 +32,25 @@ public class PartyWatcher : IDisposable
 {
     public record PartyMemberInfo(string Name, uint EntityId, ulong ContentId, uint WorldId, string World, uint ClassJobId, byte Level);
 
+    public sealed record PartySnapshot(ImmutableArray<PartyMemberInfo> Members, bool IsInParty, bool IsPartyLeader);
+
     /// <summary>
     /// Get the PartyList
     /// </summary>
-    public IReadOnlyList<PartyMemberInfo> PartyMembers => Volatile.Read(ref _partyMembers);
+    public ImmutableArray<PartyMemberInfo> PartyMembers => _snapshot.Members;
 
     /// <summary>
     /// Are we in a party
     /// </summary>
-    public bool IsInParty => Volatile.Read(ref _isInParty);
+    public bool IsInParty => _snapshot.IsInParty;
 
     /// <summary>
     /// Indicates if we are the partylead
     /// </summary>
-    public bool IsPartyLeader => Volatile.Read(ref _isPartyLeader);
+    public bool IsPartyLeader => _snapshot.IsPartyLeader;
 
-
-    private PartyMemberInfo[] _partyMembers = Array.Empty<PartyMemberInfo>();
-    private bool _isInParty;
-    private bool _isPartyLeader;
+    private static readonly PartySnapshot EmptySnapshot = new(ImmutableArray<PartyMemberInfo>.Empty, false, false);
+    private volatile PartySnapshot _snapshot = EmptySnapshot;
 
     private static readonly Lazy<PartyWatcher> _instance = new(() => new PartyWatcher());
     public static PartyWatcher Instance => _instance.Value;
@@ -73,7 +76,6 @@ public class PartyWatcher : IDisposable
     {
         if (!started) return;
         api.Framework.Update -= Framework_Update;
-        Volatile.Write(ref _partyMembers, Array.Empty<PartyMemberInfo>());
     }
 
     /// <summary>
@@ -82,8 +84,10 @@ public class PartyWatcher : IDisposable
     /// <param name="framework"></param>
     private void Framework_Update(IFramework framework)
     {
-        var oldMembers = _partyMembers;
-        var newMembers = api.PartyList
+        var list = api.PartyList;
+        var isInParty = list.Length > 1;
+
+        var members = list
             .Select(m => new PartyMemberInfo(
                 m.Name.TextValue,
                 m.EntityId,
@@ -92,18 +96,13 @@ public class PartyWatcher : IDisposable
                 m.World.ValueNullable?.Name.ToDalamudString().TextValue ?? "",
                 m.ClassJob.RowId,
                 m.Level))
-            .ToArray();
+            .ToImmutableArray();
 
-        var oldCIDs = oldMembers.Select(m => m.ContentId).ToHashSet();
-        var newCIDs = newMembers.Select(m => m.ContentId).ToHashSet();
+        var leaderIdx = (int)list.PartyLeaderIndex;
+        var isLeader = isInParty
+                       && leaderIdx < list.Length
+                       && list[leaderIdx]?.ContentId == api.Player.ContentId;
 
-        var joined = newCIDs.Except(oldCIDs).ToArray();
-        var left = oldCIDs.Except(newCIDs).ToArray();
-        bool isInParty = (api.PartyList?.Length ?? 0) > 1;
-        var lead = isInParty ? api.PartyList[(int)api.PartyList.PartyLeaderIndex] : null;
-
-        Volatile.Write(ref _isInParty, isInParty);
-        Volatile.Write(ref _isPartyLeader, isInParty && api.Player.ContentId == lead?.ContentId);
-        Volatile.Write(ref _partyMembers, newMembers);
+        _snapshot = new PartySnapshot(members, isInParty, isLeader);
     }
 }

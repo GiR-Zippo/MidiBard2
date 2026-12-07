@@ -235,7 +235,7 @@ public partial class PluginUI
                 {
                     if (!MidiBard.AgentMetronome.EnsembleModeRunning)
                     {
-                        if (MidiBard.config.playOnMultipleDevices && PartyWatcher.Instance.PartyMembers.Count > 1)
+                        if (MidiBard.config.playOnMultipleDevices && PartyWatcher.Instance.PartyMembers.Length > 1)
                         {
                             PartyChatCommand.SendSwitchTo(i);
                         }

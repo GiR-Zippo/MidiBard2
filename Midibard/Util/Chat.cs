@@ -47,7 +47,7 @@ public static class Chat
 
     private delegate void ProcessChatBoxDelegate(IntPtr uiModule, IntPtr message, IntPtr unused, byte a4);
 
-    private static ProcessChatBoxDelegate? ProcessChatBox { get; }
+    private static ProcessChatBoxDelegate ProcessChatBox { get; }
 
     private static readonly unsafe delegate* unmanaged<Utf8String*, int, IntPtr, void> _sanitiseString = null!;
 

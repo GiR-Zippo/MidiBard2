@@ -170,11 +170,11 @@ public partial class PluginUI
 
     private static void StopEnsemble()
     {
-        if (MidiBard.config.playOnMultipleDevices && PartyWatcher.Instance.PartyMembers.Count > 1)
+        if (MidiBard.config.playOnMultipleDevices && PartyWatcher.Instance.PartyMembers.Length > 1)
         {
             PartyChatCommand.SendClose();
         }
-        else if (PartyWatcher.Instance.PartyMembers.Count <= 1)
+        else if (PartyWatcher.Instance.PartyMembers.Length <= 1)
         {
             SwitchInstrument.SwitchToContinue(0);
             MidiPlayerControl.Stop();

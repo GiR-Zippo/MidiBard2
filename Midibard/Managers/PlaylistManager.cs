@@ -115,7 +115,7 @@ static class PlaylistManager
 
     public static void RemoveSync(int songIndex)
     {
-        var pmdUseChatPlaylistSync = MidiBard.config.playOnMultipleDevices && MidiBard.config.useChatPlaylistSync && PartyWatcher.Instance.PartyMembers.Count > 1;
+        var pmdUseChatPlaylistSync = MidiBard.config.playOnMultipleDevices && MidiBard.config.useChatPlaylistSync && PartyWatcher.Instance.PartyMembers.Length > 1;
         if (pmdUseChatPlaylistSync)
         {
             PartyChatCommand.SendRemoveSong(songIndex);
@@ -177,7 +177,7 @@ static class PlaylistManager
 
     public static void MoveSongToIndexSync(int songIndex, int targetIndex)
     {
-        var pmdUseChatPlaylistSync = MidiBard.config.playOnMultipleDevices && MidiBard.config.useChatPlaylistSync && PartyWatcher.Instance.PartyMembers.Count > 1;
+        var pmdUseChatPlaylistSync = MidiBard.config.playOnMultipleDevices && MidiBard.config.useChatPlaylistSync && PartyWatcher.Instance.PartyMembers.Length > 1;
         if (pmdUseChatPlaylistSync)
         {
             PartyChatCommand.SendChangeSongOrder(songIndex, targetIndex);
